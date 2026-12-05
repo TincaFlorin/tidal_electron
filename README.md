@@ -36,11 +36,12 @@ An Electron desktop wrapper for the TIDAL web player (`https://listen.tidal.com`
 - Playback commands send `player:command` IPC messages to the sandboxed `src/preload.js`, which clicks TIDAL's `[data-test="pause"|"play"|"next"|"previous"]` buttons.
 - `backgroundThrottling: false` prevents audio timer throttling when minimized to the tray.
 
-### 4. Helper Scripts (`scripts/`)
+### 4. Helper Scripts (`scripts/` & `flatpak/`)
 - `scripts/launch.sh`: Unsets `ELECTRON_RUN_AS_NODE` and validates allowlisted flags (`--sample-rate=...`, `--ozone-platform-hint=...`, `--opengl`, `--use-gl=angle`, `--use-angle=gl|gl-egl`) before launching Electron.
 - `scripts/install-desktop.sh`: Installs `~/.local/share/applications/tidal-electron.desktop` (accepts `--opengl` to enable ANGLE OpenGL in the launcher).
 - `scripts/configure-pipewire.sh`: Writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` to unlock PipeWire sample rates up to `192000` Hz.
 - `scripts/reinstall.sh` / `scripts/uninstall.sh`: Clean `npm ci` reinstall (plus `chrome-sandbox` permissions) and uninstall/purge workflows.
+- `flatpak/` & `scripts/build-flatpak.sh`: Optional Flatpak manifest (`io.github.TincaFlorin.TidalElectron`) using `org.electronjs.Electron2.BaseApp//26.08` and Zypak so Chromium's sandbox runs cleanly inside Flatpak without needing `sudo chown`/`chmod` on `chrome-sandbox`.
 
 ## Prerequisites
 
@@ -80,6 +81,53 @@ npm run uninstall
 ```
 
 Pass `-- --purge` to also delete saved TIDAL session/config data (`~/.config/tidal-electron`), cache, and `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf`.
+
+### Optional: Flatpak Installation
+
+If you prefer a sandboxed Flatpak installation (no `node_modules` install or `sudo chown/chmod chrome-sandbox` step required — Zypak bridges Chromium's sandbox into Flatpak):
+
+#### Flatpak Prerequisites
+- `flatpak` and `flatpak-builder` (e.g. `sudo apt install flatpak flatpak-builder` on Ubuntu).
+
+#### Build & Install Directly (User Installation)
+
+```bash
+./scripts/build-flatpak.sh --install
+# or via npm:
+npm run flatpak:install
+```
+
+This adds the Flathub user remote if needed, installs `org.freedesktop.Platform//26.08`, `org.freedesktop.Sdk//26.08`, and `org.electronjs.Electron2.BaseApp//26.08`, verifies castLabs Electron `v45.5.0+wvcus` via SHA-256, and installs `io.github.TincaFlorin.TidalElectron`.
+
+#### Build & Install as a Standalone `.flatpak` Bundle
+
+```bash
+./scripts/build-flatpak.sh --bundle
+# or via npm:
+npm run flatpak:bundle
+
+flatpak install --user dist/tidal-electron.flatpak
+```
+
+#### Run & Configure the Flatpak
+
+```bash
+flatpak run io.github.TincaFlorin.TidalElectron
+# with OpenGL (ANGLE GL backend):
+flatpak run io.github.TincaFlorin.TidalElectron --opengl
+# with a one-off sample rate override:
+flatpak run io.github.TincaFlorin.TidalElectron --sample-rate=96000
+```
+
+> **Sandbox Permissions:** The Flatpak manifest (`flatpak/io.github.TincaFlorin.TidalElectron.yml`) grants only `--share=ipc`, `--socket=wayland`, `--socket=fallback-x11`, `--device=dri`, `--share=network`, `--socket=pulseaudio`, `--talk-name=org.kde.StatusNotifierWatcher` (tray), and `--own-name=org.mpris.MediaPlayer2.chromium.*` (media keys) — with no host filesystem access. App config and Widevine CDM live isolated under `~/.var/app/io.github.TincaFlorin.TidalElectron/`.
+
+#### Uninstall the Flatpak
+
+```bash
+flatpak uninstall --user io.github.TincaFlorin.TidalElectron
+# to also remove saved session/config data:
+flatpak uninstall --user --delete-data io.github.TincaFlorin.TidalElectron
+```
 
 ### Optional: Add Desktop Launcher Entry
 

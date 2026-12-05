@@ -1,4 +1,8 @@
 node_modules/
 dist/
+.flatpak-builder/
+flatpak-build/
+flatpak-repo/
+*.flatpak
 *.log
 .DS_Store

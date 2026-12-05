@@ -1,0 +1,63 @@
+app-id: io.github.TincaFlorin.TidalElectron
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: tidal-electron
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  - --socket=pulseaudio
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.mpris.MediaPlayer2.chromium.*
+  - --env=TMPDIR=/var/tmp
+
+modules:
+  - name: tidal-electron
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/tidal-electron/resources/app
+      - cp -a electron-dist/. /app/lib/tidal-electron/
+      # Zypak handles sandboxing inside Flatpak; remove unused SUID helper and default demo app.
+      - rm -f /app/lib/tidal-electron/chrome-sandbox /app/lib/tidal-electron/resources/default_app.asar
+      - cp -a app-src/. /app/lib/tidal-electron/resources/app/
+      - install -Dm755 tidal-electron.sh /app/bin/tidal-electron
+      - install -Dm644 io.github.TincaFlorin.TidalElectron.desktop /app/share/applications/io.github.TincaFlorin.TidalElectron.desktop
+      - install -Dm644 io.github.TincaFlorin.TidalElectron.metainfo.xml /app/share/metainfo/io.github.TincaFlorin.TidalElectron.metainfo.xml
+      - install -Dm644 app-src/assets/icon.png /app/share/icons/hicolor/256x256/apps/io.github.TincaFlorin.TidalElectron.png
+      - install -Dm644 app-src/assets/icon.svg /app/share/icons/hicolor/scalable/apps/io.github.TincaFlorin.TidalElectron.svg
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/castlabs/electron-releases/releases/download/v45.5.0%2Bwvcus/electron-v45.5.0%2Bwvcus-linux-x64.zip
+        sha256: e935b347a661ad4f12714fae91bdc63d3be650bc2742d20485114f13a600914f
+        strip-components: 0
+        dest: electron-dist
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/castlabs/electron-releases/releases/download/v45.5.0%2Bwvcus/electron-v45.5.0%2Bwvcus-linux-arm64.zip
+        sha256: 118186a3f28912bcc73f49a869f35a029af570cfd06c8bc4930baef470e8b897
+        strip-components: 0
+        dest: electron-dist
+      - type: file
+        path: ../package.json
+        dest: app-src
+      - type: dir
+        path: ../src
+        dest: app-src/src
+      - type: dir
+        path: ../assets
+        dest: app-src/assets
+      - type: file
+        path: tidal-electron.sh
+      - type: file
+        path: io.github.TincaFlorin.TidalElectron.desktop
+      - type: file
+        path: io.github.TincaFlorin.TidalElectron.metainfo.xml

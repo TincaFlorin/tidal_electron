@@ -7,7 +7,9 @@
     "start": "env -u ELECTRON_RUN_AS_NODE electron .",
     "start:wayland": "env -u ELECTRON_RUN_AS_NODE electron . --ozone-platform-hint=auto",
     "reinstall": "bash scripts/reinstall.sh",
-    "uninstall": "bash scripts/uninstall.sh"
+    "uninstall": "bash scripts/uninstall.sh",
+    "flatpak:install": "bash scripts/build-flatpak.sh --install",
+    "flatpak:bundle": "bash scripts/build-flatpak.sh --bundle"
   },
   "keywords": [
     "tidal",

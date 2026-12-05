@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.TincaFlorin.TidalElectron</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>TIDAL Max</name>
+  <summary>Security-hardened Electron wrapper for TIDAL Max quality on Linux</summary>
+  <description>
+    <p>
+      TIDAL Max is a minimal Electron wrapper around the TIDAL web player built on castLabs
+      Electron for Content Security (Widevine CDM) to support HiRes FLAC playback up to
+      24-bit / 192 kHz on Linux.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.TincaFlorin.TidalElectron.desktop</launchable>
+  <url type="homepage">https://github.com/TincaFlorin/tidal_electron</url>
+  <developer id="io.github.tincaflorin">
+    <name>TincaFlorin</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-05" />
+  </releases>
+</component>

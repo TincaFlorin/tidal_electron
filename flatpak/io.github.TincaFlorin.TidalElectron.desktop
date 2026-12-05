@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=TIDAL Max
+Comment=TIDAL Web Player with Widevine DRM & Hi-Res Audio
+Exec=tidal-electron
+Icon=io.github.TincaFlorin.TidalElectron
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;Player;
+StartupWMClass=tidal-electron

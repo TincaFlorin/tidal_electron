@@ -132,8 +132,13 @@ function quitApp(relaunch) {
       }
       return arg === '--use-gl=angle' || arg === '--use-angle=gl' || arg === '--use-angle=gl-egl';
     });
-    const relaunchArgs = app.isPackaged ? safeArgs : [app.getAppPath(), ...safeArgs];
-    app.relaunch({ args: relaunchArgs });
+    if (process.env.FLATPAK_ID) {
+      // Relaunch via the Flatpak wrapper so Chromium re-enters through Zypak.
+      app.relaunch({ execPath: '/app/bin/tidal-electron', args: safeArgs });
+    } else {
+      const relaunchArgs = app.isPackaged ? safeArgs : [app.getAppPath(), ...safeArgs];
+      app.relaunch({ args: relaunchArgs });
+    }
     app.exit(0);
     return;
   }
@@ -240,6 +245,13 @@ if (!app.requestSingleInstanceLock()) {
   app
     .whenReady()
     .then(async () => {
+      if (
+        process.platform === 'linux' &&
+        process.env.FLATPAK_ID &&
+        typeof app.setDesktopName === 'function'
+      ) {
+        app.setDesktopName(`${process.env.FLATPAK_ID}.desktop`);
+      }
       await initializeWidevine();
       configureSessionSecurity(session.defaultSession, CHROME_USER_AGENT);
       menuController.createTray();
