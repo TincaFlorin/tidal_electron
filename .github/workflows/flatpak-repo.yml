@@ -1,0 +1,134 @@
+name: Build and Publish Flatpak Repo
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build & Sign Flatpak (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate source files and Flatpak metadata
+        run: |
+          node --check src/*.js
+          bash -n scripts/*.sh flatpak/tidal-electron.sh
+          python3 -c "import json; json.load(open('package.json'))"
+
+      - name: Install Flatpak build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            flatpak \
+            flatpak-builder \
+            ostree \
+            appstream \
+            desktop-file-utils \
+            gnupg
+
+      - name: Validate desktop entry and AppStream metadata
+        run: |
+          desktop-file-validate flatpak/io.github.TincaFlorin.TidalElectron.desktop
+          appstreamcli validate --no-net flatpak/io.github.TincaFlorin.TidalElectron.metainfo.xml
+
+      - name: Enable Bubblewrap user namespaces for Ubuntu 24.04 runner
+        run: |
+          if ! bwrap --ro-bind / / true 2>/dev/null; then
+            printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' \
+              | sudo tee /etc/apparmor.d/bwrap-flatpak-ci >/dev/null
+            sudo apparmor_parser -r /etc/apparmor.d/bwrap-flatpak-ci
+          fi
+
+      - name: Build, GPG-sign OSTree repo, and export bundle
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          GITHUB_REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          OWNER_LOWER="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          export REPO_URL="https://${OWNER_LOWER}.github.io/${REPO_NAME}/"
+          export HOMEPAGE_URL="https://github.com/${GITHUB_REPO}"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            export BUNDLE_VERSION="$REF_NAME"
+          else
+            export BUNDLE_VERSION="main"
+          fi
+          bash scripts/publish-flatpak-repo.sh
+
+      - name: Upload Flatpak OSTree repo as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: flatpak-repo
+
+      - name: Upload standalone .flatpak bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tidal-electron-flatpak-x86_64
+          path: |
+            dist/*.flatpak
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  deploy-pages:
+    name: Deploy Flatpak Repo to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish-release:
+    name: Attach Flatpak Bundle to GitHub Release
+    needs:
+      - build
+      - deploy-pages
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download .flatpak bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tidal-electron-flatpak-x86_64
+          path: dist
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG_NAME" --repo "$REPO_SLUG" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/*.flatpak dist/SHA256SUMS.txt --clobber --repo "$REPO_SLUG"
+          else
+            gh release create "$TAG_NAME" dist/*.flatpak dist/SHA256SUMS.txt \
+              --repo "$REPO_SLUG" \
+              --title "TIDAL Max ${TAG_NAME}" \
+              --generate-notes
+          fi

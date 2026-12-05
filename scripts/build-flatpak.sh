@@ -69,6 +69,7 @@ fi
 BUILDER_ARGS=(
   --user
   --force-clean
+  --default-branch=stable
   --state-dir="$STATE_DIR"
 )
 
@@ -86,8 +87,8 @@ flatpak-builder "${BUILDER_ARGS[@]}" "$BUILD_DIR" "$MANIFEST"
 
 if [[ "$DO_BUNDLE" == true ]]; then
   echo "Exporting Flatpak bundle to $BUNDLE_FILE..."
-  flatpak build-bundle "$REPO_DIR" "$BUNDLE_FILE" "$APP_ID" \
-    --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
+  flatpak build-bundle "$REPO_DIR" "$BUNDLE_FILE" "$APP_ID" stable \
+    --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
   echo "Bundle created: $BUNDLE_FILE"
   echo "Install with: flatpak install --user $BUNDLE_FILE"
 fi

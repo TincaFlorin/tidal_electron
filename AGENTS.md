@@ -20,6 +20,7 @@ This repository is a minimal, security-hardened Electron wrapper around the TIDA
 - `scripts/configure-pipewire.sh` — Writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` to unlock sample rates up to `192000` Hz.
 - `scripts/reinstall.sh` / `scripts/uninstall.sh` — Clean dependency reinstall (`npm ci` + `chrome-sandbox` permissions) and uninstall/purge scripts.
 - `flatpak/` & `scripts/build-flatpak.sh` — Optional Flatpak manifest (`io.github.TincaFlorin.TidalElectron`), Zypak wrapper (`flatpak/tidal-electron.sh`), desktop/AppStream metadata, and user build/bundle helper.
+- `.github/workflows/flatpak-repo.yml` & `scripts/publish-flatpak-repo.sh` — GitHub Actions workflow and GPG-signed OSTree repository builder deploying to GitHub Pages (`tidal-electron.flatpakrepo` / `.flatpakref`) and attaching `.flatpak` bundles on `v*` tag releases.
 
 ## Critical Invariants (Do Not Break)
 

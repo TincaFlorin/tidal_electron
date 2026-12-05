@@ -42,6 +42,7 @@ An Electron desktop wrapper for the TIDAL web player (`https://listen.tidal.com`
 - `scripts/configure-pipewire.sh`: Writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` to unlock PipeWire sample rates up to `192000` Hz.
 - `scripts/reinstall.sh` / `scripts/uninstall.sh`: Clean `npm ci` reinstall (plus `chrome-sandbox` permissions) and uninstall/purge workflows.
 - `flatpak/` & `scripts/build-flatpak.sh`: Optional Flatpak manifest (`io.github.TincaFlorin.TidalElectron`) using `org.electronjs.Electron2.BaseApp//26.08` and Zypak so Chromium's sandbox runs cleanly inside Flatpak without needing `sudo chown`/`chmod` on `chrome-sandbox`.
+- `.github/workflows/flatpak-repo.yml` & `scripts/publish-flatpak-repo.sh`: Builds and GPG-signs the `x86_64` Flatpak OSTree repository on GitHub Actions, publishes it to GitHub Pages (`tidal-electron.flatpakrepo` / `.flatpakref`), and attaches `.flatpak` bundles + `SHA256SUMS.txt` on `v*` tag releases.
 
 ## Prerequisites
 
@@ -84,30 +85,51 @@ Pass `-- --purge` to also delete saved TIDAL session/config data (`~/.config/tid
 
 ### Optional: Flatpak Installation
 
-If you prefer a sandboxed Flatpak installation (no `node_modules` install or `sudo chown/chmod chrome-sandbox` step required — Zypak bridges Chromium's sandbox into Flatpak):
+If you prefer a pre-built, sandboxed Flatpak installation (no Node.js, `node_modules`, or `sudo chown/chmod chrome-sandbox` step required — Zypak bridges Chromium's sandbox into Flatpak):
 
-#### Flatpak Prerequisites
-- `flatpak` and `flatpak-builder` (e.g. `sudo apt install flatpak flatpak-builder` on Ubuntu).
+#### Option A: Install from the GitHub Flatpak Repository (`x86_64`, GPG-Signed)
 
-#### Build & Install Directly (User Installation)
+Add Flathub (for the `org.freedesktop.Platform//26.08` runtime) and the signed `tidal-electron` Flatpak repository hosted on GitHub Pages:
 
 ```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists tidal-electron https://tincaflorin.github.io/tidal_electron/tidal-electron.flatpakrepo
+flatpak install --user tidal-electron io.github.TincaFlorin.TidalElectron
+```
+
+Or install in one command using the `.flatpakref` descriptor:
+
+```bash
+flatpak install --user https://tincaflorin.github.io/tidal_electron/io.github.TincaFlorin.TidalElectron.flatpakref
+```
+
+Update later with:
+
+```bash
+flatpak update --user io.github.TincaFlorin.TidalElectron
+```
+
+#### Option B: Download a Pre-Built `.flatpak` Bundle from GitHub Releases
+
+Tagged releases (`v*`) attach `tidal-electron-<tag>-x86_64.flatpak` and `SHA256SUMS.txt` to [GitHub Releases](https://github.com/TincaFlorin/tidal_electron/releases):
+
+```bash
+sha256sum -c SHA256SUMS.txt
+flatpak install --user tidal-electron-v1.0.0-x86_64.flatpak
+```
+
+#### Option C: Build the Flatpak Locally
+
+Requires `flatpak` and `flatpak-builder` (e.g. `sudo apt install flatpak flatpak-builder` on Ubuntu):
+
+```bash
+# Build and install directly into your user Flatpak installation:
 ./scripts/build-flatpak.sh --install
-# or via npm:
-npm run flatpak:install
-```
-
-This adds the Flathub user remote if needed, installs `org.freedesktop.Platform//26.08`, `org.freedesktop.Sdk//26.08`, and `org.electronjs.Electron2.BaseApp//26.08`, verifies castLabs Electron `v45.5.0+wvcus` via SHA-256, and installs `io.github.TincaFlorin.TidalElectron`.
-
-#### Build & Install as a Standalone `.flatpak` Bundle
-
-```bash
+# or export a standalone bundle to dist/tidal-electron.flatpak:
 ./scripts/build-flatpak.sh --bundle
-# or via npm:
-npm run flatpak:bundle
-
-flatpak install --user dist/tidal-electron.flatpak
 ```
+
+*(Also available via `npm run flatpak:install` and `npm run flatpak:bundle`.)*
 
 #### Run & Configure the Flatpak
 
@@ -127,7 +149,27 @@ flatpak run io.github.TincaFlorin.TidalElectron --sample-rate=96000
 flatpak uninstall --user io.github.TincaFlorin.TidalElectron
 # to also remove saved session/config data:
 flatpak uninstall --user --delete-data io.github.TincaFlorin.TidalElectron
+# optional: remove the Flatpak repository remote:
+flatpak remote-delete --user tidal-electron
 ```
+
+#### Maintainer Setup: Publishing the GPG-Signed GitHub Flatpak Repo
+
+The workflow [.github/workflows/flatpak-repo.yml](.github/workflows/flatpak-repo.yml) runs on pushes to `main`, `v*` tags, and manual dispatch (`workflow_dispatch`). To enable it once on GitHub:
+
+1. **Generate a dedicated GPG signing key** (recommended: separate from your personal key):
+   ```bash
+   gpg --batch --passphrase '' --quick-generate-key "TIDAL Electron Flatpak Signing <noreply@github.com>" rsa4096 sign never
+   gpg --list-secret-keys --keyid-format LONG "TIDAL Electron Flatpak Signing"
+   gpg --armor --export-secret-keys "<KEY_ID>"
+   ```
+   *(If you prefer a passphrase-protected key, omit `--passphrase ''` and also add `GPG_PASSPHRASE` below.)*
+2. **Add GitHub Actions secrets** under **Settings -> Secrets and variables -> Actions**:
+   - `GPG_PRIVATE_KEY`: Paste the full ASCII-armored private key output (`-----BEGIN PGP PRIVATE KEY BLOCK-----` ... `-----END PGP PRIVATE KEY BLOCK-----`).
+   - `GPG_PASSPHRASE` *(optional)*: Set only if your signing key has a passphrase.
+3. **Enable GitHub Pages** under **Settings -> Pages**:
+   - Set **Build and deployment -> Source** to **GitHub Actions**.
+4. **Trigger the workflow** by pushing to `main`, pushing a tag (`git tag v1.0.0 && git push origin v1.0.0` to also create a GitHub Release with `.flatpak` + `SHA256SUMS.txt`), or running **Build and Publish Flatpak Repo** manually from the **Actions** tab.
 
 ### Optional: Add Desktop Launcher Entry
 
