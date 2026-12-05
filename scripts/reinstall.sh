@@ -14,6 +14,7 @@ for arg in "$@"; do
       INSTALL_DESKTOP=true
       ;;
     --opengl)
+      INSTALL_DESKTOP=true
       USE_OPENGL=true
       ;;
     --no-sandbox-fix)

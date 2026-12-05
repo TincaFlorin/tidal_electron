@@ -99,7 +99,9 @@ function openExternalSafe(rawUrl) {
       console.warn('Blocked external open for URL containing embedded credentials');
       return;
     }
-    shell.openExternal(parsed.toString());
+    Promise.resolve(shell.openExternal(parsed.toString())).catch((err) => {
+      console.error('Failed to open external URL:', err.message);
+    });
   } catch {
     // Ignore malformed URLs.
   }
@@ -176,18 +178,25 @@ function attachWebContentsGuards(contents, chromeUserAgent) {
     return { action: 'deny' };
   });
 
-  const guardNavigation = (event, url, _isInPlace, isMainFrame) => {
+  const guardNavigation = (details, deprecatedUrl, _isInPlace, deprecatedIsMainFrame) => {
+    const targetUrl =
+      details && typeof details.url === 'string' ? details.url : deprecatedUrl;
+    const isMainFrame =
+      details && typeof details.isMainFrame === 'boolean'
+        ? details.isMainFrame
+        : deprecatedIsMainFrame;
+
     // Allow third-party subframes (e.g., OAuth/payment widgets) while guarding top-level navigations.
     if (isMainFrame === false) {
       return;
     }
-    if (!isAllowedInAppUrl(url)) {
-      event.preventDefault();
-      openExternalSafe(url);
+    if (!isAllowedInAppUrl(targetUrl)) {
+      details.preventDefault();
+      openExternalSafe(targetUrl);
     }
   };
 
-  contents.on('will-navigate', (event, url) => guardNavigation(event, url, false, true));
+  contents.on('will-navigate', guardNavigation);
   contents.on('will-redirect', guardNavigation);
 }
 

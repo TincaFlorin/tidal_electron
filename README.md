@@ -17,7 +17,8 @@ An Electron desktop wrapper for the TIDAL web player (`https://listen.tidal.com`
 2. **Pre-ready setup:**
    - Loads saved settings (`sampleRate`, `minimizeToTray`, `windowBounds`) from `userData/config.json` via `loadConfig()`.
    - Enables global renderer sandboxing (`app.enableSandbox()`).
-   - Configures Chromium switches: `--audio-output-sample-rate=192000` (with `AudioServiceOutOfProcess` disabled), `--ozone-platform-hint=auto` on Linux, and `--autoplay-policy=no-user-gesture-required`.
+   - Configures Chromium switches: `--audio-output-sample-rate=192000` (with `AudioServiceOutOfProcess` disabled), `--ozone-platform-hint=auto` on Linux (unless overridden on the CLI), and `--autoplay-policy=no-user-gesture-required`.
+   - Validates saved `windowBounds` against connected displays (`isBoundsVisibleOnAnyDisplay`) so disconnecting a monitor never restores the window off-screen.
    - Sets `app.userAgentFallback` to a matching desktop Chrome `User-Agent` and acquires a single-instance lock (`app.requestSingleInstanceLock()`).
 3. **Widevine CDM initialization:** Before opening the window, `initializeWidevine()` runs `components.start()` and awaits `components.whenReady()` so Widevine CDM is ready for encrypted FLAC playback.
 
@@ -31,7 +32,7 @@ An Electron desktop wrapper for the TIDAL web player (`https://listen.tidal.com`
   - Strictly rejects invalid TLS certificates via the `certificate-error` handler in `src/main.js`.
 
 ### 3. UI, Tray, & Playback Controls (`src/menus.js`, `src/preload.js`)
-- `createMenuController()` builds the app menu and system tray icon for switching **Output Sample Rate** (saved atomically with `0o600` permissions via `saveConfig()`), inspecting **Audio & DRM Diagnostics**, and controlling playback.
+- `createMenuController()` builds the app menu and system tray icon for switching **Output Sample Rate** (saved atomically with `0o600` permissions via `saveConfig()`, dropping `--sample-rate` on relaunch so the new setting applies), inspecting **Audio & DRM Diagnostics**, and controlling playback (tray clicks restore minimized windows).
 - Playback commands send `player:command` IPC messages to the sandboxed `src/preload.js`, which clicks TIDAL's `[data-test="pause"|"play"|"next"|"previous"]` buttons.
 - `backgroundThrottling: false` prevents audio timer throttling when minimized to the tray.
 
@@ -68,7 +69,7 @@ To perform a clean reinstall (removes `node_modules`, runs `npm ci`, re-applies 
 npm run reinstall
 ```
 
-Pass `-- --desktop` to also install the `.desktop` entry if it does not exist yet, `-- --opengl` to enable OpenGL in the desktop entry, or `-- --no-sandbox-fix` to skip the `sudo` `chrome-sandbox` step.
+Pass `-- --desktop` to also install the `.desktop` entry if it does not exist yet, `-- --opengl` to install and enable OpenGL in the desktop entry, or `-- --no-sandbox-fix` to skip the `sudo` `chrome-sandbox` step.
 
 ### Uninstall
 

@@ -28,7 +28,9 @@ This repository is a minimal, security-hardened Electron wrapper around the TIDA
    - Keep `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, and `webviewTag: false`.
    - Keep `isAllowedInAppUrl()` and `isTidalOrigin()` restricted to `https:` (never allow `http:` in-app).
    - Keep `openExternalSafe()` restricted to `http:`/`https:` without embedded credentials.
-   - Keep `attachWebContentsGuards()` attached via `app.on('web-contents-created', ...)` so auth popups inherit `will-navigate`, `will-redirect`, `will-attach-webview`, and `setWindowOpenHandler` guards.
+   - Keep `ALLOWED_PERMISSIONS` in `src/security.js` restricted strictly to `mediaKeySystem`.
+   - Keep `attachWebContentsGuards()` attached via `app.on('web-contents-created', ...)` so auth popups inherit `will-navigate`, `will-redirect` (reading Electron 45's `details.url` / `details.isMainFrame`), `will-attach-webview`, and `setWindowOpenHandler` guards.
+   - Keep `quitApp(true)` dropping `--sample-rate=...` on relaunch (while preserving `--ozone-platform-hint=...` and OpenGL flags) so saved sample-rate changes take effect.
    - Do not expose privileged Node/diagnostic IPC channels to remote origins in `src/preload.js`.
    - Keep the CLI argument allowlist in `scripts/launch.sh` and never add `--no-sandbox` as a default.
 4. **Minimal Dependencies:** Avoid adding heavy or deprecated build/packaging dependencies (such as `electron-builder`) unless explicitly requested.

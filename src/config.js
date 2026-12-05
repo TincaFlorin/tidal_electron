@@ -81,11 +81,11 @@ function loadConfig(app) {
         x: Number.isFinite(bounds.x) ? Math.round(bounds.x) : undefined,
         y: Number.isFinite(bounds.y) ? Math.round(bounds.y) : undefined,
         width:
-          Number.isFinite(bounds.width) && bounds.width >= 400
+          Number.isFinite(bounds.width) && bounds.width >= 800
             ? Math.round(bounds.width)
             : DEFAULT_CONFIG.windowBounds.width,
         height:
-          Number.isFinite(bounds.height) && bounds.height >= 300
+          Number.isFinite(bounds.height) && bounds.height >= 600
             ? Math.round(bounds.height)
             : DEFAULT_CONFIG.windowBounds.height,
       },

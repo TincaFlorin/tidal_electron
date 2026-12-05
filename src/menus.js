@@ -43,7 +43,11 @@ function createMenuController({
       label: formatSampleRate(rate),
       type: 'radio',
       checked: config.sampleRate === rate,
-      click: () => setSampleRate(rate),
+      click: () => {
+        setSampleRate(rate).catch((err) => {
+          console.error('Failed to update sample rate:', err.message);
+        });
+      },
     }));
   }
 
@@ -108,13 +112,32 @@ function createMenuController({
     });
   }
 
+  function openDiagnostics() {
+    showDiagnosticsDialog().catch((err) => {
+      console.error('Failed to display diagnostics dialog:', err.message);
+    });
+  }
+
+  function openConfigFolder() {
+    shell
+      .openPath(app.getPath('userData'))
+      .then((errorMessage) => {
+        if (errorMessage) {
+          console.error('Failed to open config folder:', errorMessage);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to open config folder:', err.message);
+      });
+  }
+
   function buildAppMenuTemplate() {
     return [
       {
         label: 'File',
         submenu: [
-          { label: 'Audio & DRM Diagnostics', click: showDiagnosticsDialog },
-          { label: 'Open Config Folder', click: () => shell.openPath(app.getPath('userData')) },
+          { label: 'Audio & DRM Diagnostics', click: openDiagnostics },
+          { label: 'Open Config Folder', click: openConfigFolder },
           { type: 'separator' },
           { label: 'Quit', accelerator: 'CmdOrCtrl+Q', click: () => onQuit(false) },
         ],
@@ -160,7 +183,7 @@ function createMenuController({
       ...buildPlaybackItems(),
       { type: 'separator' },
       { label: 'Output Sample Rate', submenu: buildSampleRateItems() },
-      { label: 'Audio & DRM Diagnostics', click: showDiagnosticsDialog },
+      { label: 'Audio & DRM Diagnostics', click: openDiagnostics },
       { type: 'separator' },
       { label: 'Quit', click: () => onQuit(false) },
     ];
@@ -175,10 +198,11 @@ function createMenuController({
     tray.setToolTip('TIDAL Max');
     tray.on('click', () => {
       const win = getMainWindow();
-      if (!win) {
+      if (!win || win.isDestroyed()) {
+        onShowWindow();
         return;
       }
-      if (win.isVisible()) {
+      if (win.isVisible() && !win.isMinimized()) {
         win.hide();
       } else {
         onShowWindow();

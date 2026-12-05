@@ -1,6 +1,6 @@
 // Main Electron entry point — vibe coded using Gemini Hydrogen.
 const path = require('path');
-const { app, BrowserWindow, components, nativeImage, session } = require('electron');
+const { app, BrowserWindow, components, nativeImage, screen, session } = require('electron');
 const { loadConfig, saveConfig, sanitizeSampleRate } = require('./config');
 const {
   TIDAL_URL,
@@ -46,7 +46,7 @@ function configureCommandLineSwitches() {
   // Autoplay ensures uninterrupted album/queue transitions without repeated clicks.
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && !app.commandLine.hasSwitch('ozone-platform-hint')) {
     // Prefer native Wayland when WAYLAND_DISPLAY is active, falling back to X11.
     app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
   }
@@ -95,8 +95,24 @@ async function initializeWidevine() {
   }
 }
 
+function isBoundsVisibleOnAnyDisplay(bounds) {
+  if (!Number.isFinite(bounds.x) || !Number.isFinite(bounds.y)) {
+    return false;
+  }
+  const width = bounds.width || 1280;
+  const height = bounds.height || 840;
+  return screen.getAllDisplays().some(({ workArea }) => {
+    const overlapX = Math.min(bounds.x + width, workArea.x + workArea.width) - Math.max(bounds.x, workArea.x);
+    const overlapY = Math.min(bounds.y + height, workArea.y + workArea.height) - Math.max(bounds.y, workArea.y);
+    return overlapX >= 100 && overlapY >= 100;
+  });
+}
+
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {
+    if (app.isReady()) {
+      createMainWindow();
+    }
     return;
   }
   if (mainWindow.isMinimized()) {
@@ -109,8 +125,9 @@ function showMainWindow() {
 function quitApp(relaunch) {
   isQuitting = true;
   if (relaunch) {
+    // Drop --sample-rate so a newly saved sample-rate preference takes effect on relaunch.
     const safeArgs = process.argv.slice(1).filter((arg) => {
-      if (/^--(sample-rate|ozone-platform-hint)=[A-Za-z0-9_-]+$/.test(arg)) {
+      if (/^--ozone-platform-hint=[A-Za-z0-9_-]+$/.test(arg)) {
         return true;
       }
       return arg === '--use-gl=angle' || arg === '--use-angle=gl' || arg === '--use-angle=gl-egl';
@@ -136,11 +153,12 @@ const menuController = createMenuController({
 
 function createMainWindow() {
   const bounds = config.windowBounds || {};
+  const visiblePosition = isBoundsVisibleOnAnyDisplay(bounds);
   const icon = nativeImage.createFromPath(ICON_PATH);
 
   mainWindow = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
+    x: visiblePosition ? bounds.x : undefined,
+    y: visiblePosition ? bounds.y : undefined,
     width: bounds.width || 1280,
     height: bounds.height || 840,
     minWidth: 800,
@@ -191,7 +209,11 @@ function createMainWindow() {
     mainWindow = null;
   });
 
-  mainWindow.loadURL(TIDAL_URL, { userAgent: CHROME_USER_AGENT });
+  mainWindow.loadURL(TIDAL_URL, { userAgent: CHROME_USER_AGENT }).catch((err) => {
+    if (err && err.code !== 'ERR_ABORTED') {
+      console.error('Failed to load TIDAL web player:', err.message);
+    }
+  });
 }
 
 // Enforce Chromium renderer sandboxing globally before app readiness.
@@ -215,21 +237,27 @@ if (!app.requestSingleInstanceLock()) {
     attachWebContentsGuards(contents, CHROME_USER_AGENT);
   });
 
-  app.whenReady().then(async () => {
-    await initializeWidevine();
-    configureSessionSecurity(session.defaultSession, CHROME_USER_AGENT);
-    menuController.createTray();
-    createMainWindow();
-    menuController.refresh();
+  app
+    .whenReady()
+    .then(async () => {
+      await initializeWidevine();
+      configureSessionSecurity(session.defaultSession, CHROME_USER_AGENT);
+      menuController.createTray();
+      createMainWindow();
+      menuController.refresh();
 
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        createMainWindow();
-      } else {
-        showMainWindow();
-      }
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) {
+          createMainWindow();
+        } else {
+          showMainWindow();
+        }
+      });
+    })
+    .catch((err) => {
+      console.error('Application startup failed:', err);
+      app.quit();
     });
-  });
 
   app.on('before-quit', () => {
     isQuitting = true;
