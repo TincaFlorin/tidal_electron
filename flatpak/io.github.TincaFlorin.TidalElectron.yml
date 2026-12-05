@@ -20,6 +20,10 @@ finish-args:
 modules:
   - name: tidal-electron
     buildsystem: simple
+    build-options:
+      # Prebuilt castLabs Electron binaries should not be stripped or split into debuginfo.
+      strip: false
+      no-debuginfo: true
     build-commands:
       - install -d /app/lib/tidal-electron/resources/app
       - cp -a electron-dist/. /app/lib/tidal-electron/

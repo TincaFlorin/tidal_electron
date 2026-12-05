@@ -36,6 +36,7 @@ jobs:
             flatpak \
             flatpak-builder \
             ostree \
+            elfutils \
             appstream \
             desktop-file-utils \
             gnupg
