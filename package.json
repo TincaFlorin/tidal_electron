@@ -1,0 +1,24 @@
+{
+  "name": "tidal-electron",
+  "version": "1.0.0",
+  "description": "Electron wrapper for the TIDAL web player with Widevine CDM and high-resolution (Max) audio support",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "env -u ELECTRON_RUN_AS_NODE electron .",
+    "start:wayland": "env -u ELECTRON_RUN_AS_NODE electron . --ozone-platform-hint=auto",
+    "reinstall": "bash scripts/reinstall.sh",
+    "uninstall": "bash scripts/uninstall.sh"
+  },
+  "keywords": [
+    "tidal",
+    "electron",
+    "widevine",
+    "flac",
+    "hires",
+    "audio"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus"
+  }
+}
