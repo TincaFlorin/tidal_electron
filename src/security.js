@@ -37,7 +37,7 @@ const SECURE_WEB_PREFERENCES = {
  * Build a desktop Chrome User-Agent matching the host platform and Chromium version.
  */
 function buildChromeUserAgent() {
-  const chromeVersion = process.versions.chrome || '131.0.0.0';
+  const chromeVersion = process.versions.chrome || '156.0.0.0';
   const platformTokens = {
     win32: 'Windows NT 10.0; Win64; x64',
     darwin: 'Macintosh; Intel Mac OS X 10_15_7',

@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate source files and Flatpak metadata
         run: |
@@ -77,12 +77,13 @@ jobs:
           bash scripts/publish-flatpak-repo.sh
 
       - name: Upload Flatpak OSTree repo as Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: flatpak-repo
+          include-hidden-files: true
 
       - name: Upload standalone .flatpak bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tidal-electron-flatpak-x86_64
           path: |
@@ -103,7 +104,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   publish-release:
     name: Attach Flatpak Bundle to GitHub Release
@@ -116,7 +117,7 @@ jobs:
       contents: write
     steps:
       - name: Download .flatpak bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: tidal-electron-flatpak-x86_64
           path: dist
