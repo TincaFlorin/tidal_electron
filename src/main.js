@@ -109,9 +109,12 @@ function showMainWindow() {
 function quitApp(relaunch) {
   isQuitting = true;
   if (relaunch) {
-    const safeArgs = process.argv
-      .slice(1)
-      .filter((arg) => /^--(sample-rate|ozone-platform-hint)=[A-Za-z0-9_-]+$/.test(arg));
+    const safeArgs = process.argv.slice(1).filter((arg) => {
+      if (/^--(sample-rate|ozone-platform-hint)=[A-Za-z0-9_-]+$/.test(arg)) {
+        return true;
+      }
+      return arg === '--use-gl=angle' || arg === '--use-angle=gl' || arg === '--use-angle=gl-egl';
+    });
     const relaunchArgs = app.isPackaged ? safeArgs : [app.getAppPath(), ...safeArgs];
     app.relaunch({ args: relaunchArgs });
     app.exit(0);

@@ -20,6 +20,12 @@ for arg in "$@"; do
     --ozone-platform-hint=auto|--ozone-platform-hint=wayland|--ozone-platform-hint=x11)
       SAFE_ARGS+=("$arg")
       ;;
+    --opengl)
+      SAFE_ARGS+=("--use-gl=angle" "--use-angle=gl")
+      ;;
+    --use-gl=angle|--use-angle=gl|--use-angle=gl-egl)
+      SAFE_ARGS+=("$arg")
+      ;;
     *)
       echo "Error: Unsupported argument: $arg" >&2
       exit 2

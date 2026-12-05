@@ -36,8 +36,8 @@ An Electron desktop wrapper for the TIDAL web player (`https://listen.tidal.com`
 - `backgroundThrottling: false` prevents audio timer throttling when minimized to the tray.
 
 ### 4. Helper Scripts (`scripts/`)
-- `scripts/launch.sh`: Unsets `ELECTRON_RUN_AS_NODE` and validates `--sample-rate=...` / `--ozone-platform-hint=...` flags before launching Electron.
-- `scripts/install-desktop.sh`: Installs `~/.local/share/applications/tidal-electron.desktop`.
+- `scripts/launch.sh`: Unsets `ELECTRON_RUN_AS_NODE` and validates allowlisted flags (`--sample-rate=...`, `--ozone-platform-hint=...`, `--opengl`, `--use-gl=angle`, `--use-angle=gl|gl-egl`) before launching Electron.
+- `scripts/install-desktop.sh`: Installs `~/.local/share/applications/tidal-electron.desktop` (accepts `--opengl` to enable ANGLE OpenGL in the launcher).
 - `scripts/configure-pipewire.sh`: Writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` to unlock PipeWire sample rates up to `192000` Hz.
 - `scripts/reinstall.sh` / `scripts/uninstall.sh`: Clean `npm ci` reinstall (plus `chrome-sandbox` permissions) and uninstall/purge workflows.
 
@@ -68,7 +68,7 @@ To perform a clean reinstall (removes `node_modules`, runs `npm ci`, re-applies 
 npm run reinstall
 ```
 
-Pass `-- --desktop` to also install the `.desktop` entry if it does not exist yet, or `-- --no-sandbox-fix` to skip the `sudo` `chrome-sandbox` step.
+Pass `-- --desktop` to also install the `.desktop` entry if it does not exist yet, `-- --opengl` to enable OpenGL in the desktop entry, or `-- --no-sandbox-fix` to skip the `sudo` `chrome-sandbox` step.
 
 ### Uninstall
 
@@ -84,6 +84,8 @@ Pass `-- --purge` to also delete saved TIDAL session/config data (`~/.config/tid
 
 ```bash
 ./scripts/install-desktop.sh
+# or with OpenGL (ANGLE GL backend) enabled:
+./scripts/install-desktop.sh --opengl
 ```
 
 This creates `~/.local/share/applications/tidal-electron.desktop` so you can launch **TIDAL Max** from your KDE/desktop application menu.
@@ -109,10 +111,14 @@ This writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` and restart
 
 ## CLI Overrides
 
-Override the configured sample rate for a single launch:
+Override the configured sample rate or GPU backend for a single launch:
 
 ```bash
 ./scripts/launch.sh --sample-rate=96000
 # or use system default:
 ./scripts/launch.sh --sample-rate=default
+# run with OpenGL (ANGLE GL backend):
+./scripts/launch.sh --opengl
+# or via npm start:
+npm start -- --use-gl=angle --use-angle=gl
 ```

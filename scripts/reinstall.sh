@@ -5,12 +5,16 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DESKTOP_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/applications/tidal-electron.desktop"
 
 INSTALL_DESKTOP=false
+USE_OPENGL=false
 FIX_SANDBOX=true
 
 for arg in "$@"; do
   case "$arg" in
     --desktop)
       INSTALL_DESKTOP=true
+      ;;
+    --opengl)
+      USE_OPENGL=true
       ;;
     --no-sandbox-fix)
       FIX_SANDBOX=false
@@ -25,6 +29,7 @@ desktop entry.
 
 Options:
   --desktop         Also install/refresh the desktop application entry
+  --opengl          Enable OpenGL (--opengl) in the installed desktop entry
   --no-sandbox-fix  Skip sudo chown/chmod on chrome-sandbox
   -h, --help        Show this help message
 EOF
@@ -80,7 +85,11 @@ if [[ "$FIX_SANDBOX" == true && "$(uname -s)" == "Linux" && -f "$SANDBOX_BIN" ]]
 fi
 
 if [[ "$INSTALL_DESKTOP" == true || -f "$DESKTOP_FILE" ]]; then
-  "$ROOT_DIR/scripts/install-desktop.sh"
+  DESKTOP_ARGS=()
+  if [[ "$USE_OPENGL" == true ]] || ([[ -f "$DESKTOP_FILE" ]] && grep -qE '^Exec=.*--opengl([[:space:]]|$)' "$DESKTOP_FILE"); then
+    DESKTOP_ARGS+=("--opengl")
+  fi
+  "$ROOT_DIR/scripts/install-desktop.sh" ${DESKTOP_ARGS[@]+"${DESKTOP_ARGS[@]}"}
 fi
 
 echo "Reinstall complete. Start with: npm start"
