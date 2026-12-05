@@ -25,5 +25,15 @@ for arg in "$@"; do
   esac
 done
 
-export CHROME_DESKTOP="io.github.TincaFlorin.TidalElectron.desktop"
-exec env -u ELECTRON_RUN_AS_NODE zypak-wrapper /app/lib/tidal-electron/electron ${SAFE_ARGS[@]+"${SAFE_ARGS[@]}"}
+# Use Flatpak's shared per-app runtime directory for TMPDIR so Chromium's
+# SingletonSocket and Zypak helper processes share the same temp path.
+if [[ -n "${XDG_RUNTIME_DIR:-}" && -n "${FLATPAK_ID:-}" ]]; then
+  export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+  mkdir -p "$TMPDIR"
+fi
+
+# Unset CHROME_DESKTOP before launching Zypak: with CHROME_DESKTOP set in the
+# environment, Electron 45's zygote calls g_desktop_app_info_new(), which spawns
+# a GIO gmain thread and trips Chromium's IsSingleThreaded() zygote CHECK.
+# src/main.js sets the desktop name safely in the browser process after ready.
+exec env -u ELECTRON_RUN_AS_NODE -u CHROME_DESKTOP zypak-wrapper /app/lib/tidal-electron/electron ${SAFE_ARGS[@]+"${SAFE_ARGS[@]}"}

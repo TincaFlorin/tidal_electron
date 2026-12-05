@@ -4,8 +4,8 @@
   "description": "Electron wrapper for the TIDAL web player with Widevine CDM and high-resolution (Max) audio support",
   "main": "src/main.js",
   "scripts": {
-    "start": "env -u ELECTRON_RUN_AS_NODE electron .",
-    "start:wayland": "env -u ELECTRON_RUN_AS_NODE electron . --ozone-platform-hint=auto",
+    "start": "env -u ELECTRON_RUN_AS_NODE -u CHROME_DESKTOP electron .",
+    "start:wayland": "env -u ELECTRON_RUN_AS_NODE -u CHROME_DESKTOP electron . --ozone-platform-hint=auto",
     "reinstall": "bash scripts/reinstall.sh",
     "uninstall": "bash scripts/uninstall.sh",
     "flatpak:install": "bash scripts/build-flatpak.sh --install",

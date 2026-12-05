@@ -15,7 +15,8 @@ finish-args:
   - --socket=pulseaudio
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.mpris.MediaPlayer2.chromium.*
-  - --env=TMPDIR=/var/tmp
+  - --unset-env=CHROME_DESKTOP
+  - --unset-env=ELECTRON_RUN_AS_NODE
 
 modules:
   - name: tidal-electron

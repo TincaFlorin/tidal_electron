@@ -33,4 +33,4 @@ for arg in "$@"; do
   esac
 done
 
-exec env -u ELECTRON_RUN_AS_NODE "$ELECTRON_BIN" "$ROOT_DIR" ${SAFE_ARGS[@]+"${SAFE_ARGS[@]}"}
+exec env -u ELECTRON_RUN_AS_NODE -u CHROME_DESKTOP "$ELECTRON_BIN" "$ROOT_DIR" ${SAFE_ARGS[@]+"${SAFE_ARGS[@]}"}

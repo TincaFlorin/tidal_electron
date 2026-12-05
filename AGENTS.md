@@ -15,7 +15,7 @@ This repository is a minimal, security-hardened Electron wrapper around the TIDA
 - `src/menus.js` — Application menu, system tray menu, output sample-rate selector, and **Audio & DRM Diagnostics** dialog.
 - `src/config.js` — JSON config loader/sanitizer and atomic writer (`0o600`) stored under Electron `userData`.
 - `src/preload.js` — Isolated, sandboxed preload script mapping tray/menu `player:command` IPC events to TIDAL DOM playback controls.
-- `scripts/launch.sh` — Safe launcher that unsets `ELECTRON_RUN_AS_NODE` and validates CLI flags against an allowlist.
+- `scripts/launch.sh` — Safe launcher that unsets `ELECTRON_RUN_AS_NODE` and `CHROME_DESKTOP` and validates CLI flags against an allowlist.
 - `scripts/install-desktop.sh` — Installs `~/.local/share/applications/tidal-electron.desktop`.
 - `scripts/configure-pipewire.sh` — Writes `~/.config/pipewire/pipewire.conf.d/99-tidal-hires.conf` to unlock sample rates up to `192000` Hz.
 - `scripts/reinstall.sh` / `scripts/uninstall.sh` — Clean dependency reinstall (`npm ci` + `chrome-sandbox` permissions) and uninstall/purge scripts.
@@ -34,14 +34,15 @@ This repository is a minimal, security-hardened Electron wrapper around the TIDA
    - Keep `attachWebContentsGuards()` attached via `app.on('web-contents-created', ...)` so auth popups inherit `will-navigate`, `will-redirect` (reading Electron 45's `details.url` / `details.isMainFrame`), `will-attach-webview`, and `setWindowOpenHandler` guards.
    - Keep `quitApp(true)` dropping `--sample-rate=...` on relaunch (while preserving `--ozone-platform-hint=...` and OpenGL flags) so saved sample-rate changes take effect.
    - Do not expose privileged Node/diagnostic IPC channels to remote origins in `src/preload.js`.
-   - Keep the CLI argument allowlist in `scripts/launch.sh` and never add `--no-sandbox` as a default.
+   - Keep the CLI argument allowlist in `scripts/launch.sh` and `flatpak/tidal-electron.sh`, and never add `--no-sandbox` as a default.
+   - Keep `CHROME_DESKTOP` unset before invoking `zypak-wrapper` or Electron (`flatpak/tidal-electron.sh`, `scripts/launch.sh`); setting it triggers GIO's `g_desktop_app_info_new()` inside Electron 45's zygote, spawning a `gmain` thread that trips Chromium's `IsSingleThreaded()` check (`GPU process launch failed: error_code=1002`). Set the desktop name via `app.setDesktopName()` after `app.whenReady()` in `src/main.js` instead.
 4. **Minimal Dependencies:** Avoid adding heavy or deprecated build/packaging dependencies (such as `electron-builder`) unless explicitly requested.
 
 ## Verification Commands
 
 ```bash
 node --check src/*.js
-bash -n scripts/*.sh
+bash -n scripts/*.sh flatpak/tidal-electron.sh
 python3 -c "import json; json.load(open('package.json'))"
 npm audit
 ```
