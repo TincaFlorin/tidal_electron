@@ -125,9 +125,14 @@ function showMainWindow() {
 function quitApp(relaunch) {
   isQuitting = true;
   if (relaunch) {
-    // Drop --sample-rate so a newly saved sample-rate preference takes effect on relaunch.
+    // Drop --sample-rate and env override so a newly saved sample-rate preference takes effect on relaunch.
+    delete process.env.TIDAL_SAMPLE_RATE;
     const safeArgs = process.argv.slice(1).filter((arg) => {
-      if (/^--ozone-platform-hint=[A-Za-z0-9_-]+$/.test(arg)) {
+      if (
+        arg === '--ozone-platform-hint=auto' ||
+        arg === '--ozone-platform-hint=wayland' ||
+        arg === '--ozone-platform-hint=x11'
+      ) {
         return true;
       }
       return arg === '--use-gl=angle' || arg === '--use-angle=gl' || arg === '--use-angle=gl-egl';
@@ -172,7 +177,7 @@ function createMainWindow() {
     icon: icon.isEmpty() ? undefined : icon,
     backgroundColor: '#121212',
     autoHideMenuBar: true,
-    show: !config.startMinimized,
+    show: !(config.startMinimized && menuController.hasTray()),
     webPreferences: {
       ...SECURE_WEB_PREFERENCES,
       preload: path.join(__dirname, 'preload.js'),

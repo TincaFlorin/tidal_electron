@@ -36,7 +36,8 @@ if [[ "$ROOT_DIR" =~ [\"\`\$\\[:cntrl:]] ]]; then
   exit 1
 fi
 
-EXEC_LINE="\"$ROOT_DIR/scripts/launch.sh\""
+SAFE_ROOT_EXEC="${ROOT_DIR//%/%%}"
+EXEC_LINE="\"$SAFE_ROOT_EXEC/scripts/launch.sh\""
 if [[ "$USE_OPENGL" == true ]]; then
   EXEC_LINE="$EXEC_LINE --opengl"
 fi

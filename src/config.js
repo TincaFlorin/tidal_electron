@@ -1,4 +1,5 @@
 // Persistent JSON configuration loader and writer — vibe coded using Gemini Hydrogen.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -27,10 +28,11 @@ function isPlainObject(value) {
  * Validate a sample rate against ALLOWED_SAMPLE_RATES, returning null for system default.
  */
 function sanitizeSampleRate(value) {
-  if (value === null || value === 'default' || value === '') {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : value;
+  if (normalized === null || normalized === 'default' || normalized === '') {
     return null;
   }
-  const num = Number(value);
+  const num = Number(normalized);
   return ALLOWED_SAMPLE_RATES.includes(num) ? num : DEFAULT_CONFIG.sampleRate;
 }
 
@@ -101,12 +103,13 @@ function loadConfig(app) {
  */
 function saveConfig(app, config) {
   const configPath = getConfigPath(app);
-  const tempPath = `${configPath}.tmp`;
+  const tempPath = `${configPath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   try {
     fs.mkdirSync(path.dirname(configPath), { recursive: true, mode: 0o700 });
     fs.writeFileSync(tempPath, JSON.stringify(config, null, 2), {
       encoding: 'utf8',
       mode: 0o600,
+      flag: 'wx',
     });
     fs.renameSync(tempPath, configPath);
   } catch (err) {

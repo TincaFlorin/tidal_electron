@@ -113,8 +113,15 @@ function openExternalSafe(rawUrl) {
 function configureSessionSecurity(defaultSession, chromeUserAgent) {
   defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     // Prefer the requesting frame URL so embedded third-party iframes cannot inherit TIDAL permissions.
-    const requestingUrl = (details && details.requestingUrl) || webContents.getURL();
-    callback(ALLOWED_PERMISSIONS.has(permission) && isTidalOrigin(requestingUrl));
+    const requestingUrl =
+      details && typeof details.requestingUrl === 'string'
+        ? details.requestingUrl
+        : webContents.getURL();
+    const allowed =
+      ALLOWED_PERMISSIONS.has(permission) &&
+      isTidalOrigin(requestingUrl) &&
+      isTidalOrigin(webContents.getURL());
+    callback(allowed);
   });
 
   defaultSession.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
@@ -170,7 +177,7 @@ function attachWebContentsGuards(contents, chromeUserAgent) {
         overrideBrowserWindowOptions: {
           backgroundColor: '#121212',
           autoHideMenuBar: true,
-          webPreferences: { ...SECURE_WEB_PREFERENCES },
+          webPreferences: { ...SECURE_WEB_PREFERENCES, preload: undefined },
         },
       };
     }
@@ -178,14 +185,16 @@ function attachWebContentsGuards(contents, chromeUserAgent) {
     return { action: 'deny' };
   });
 
-  const guardNavigation = (details, deprecatedUrl, _isInPlace, deprecatedIsMainFrame) => {
-    const targetUrl =
-      details && typeof details.url === 'string' ? details.url : deprecatedUrl;
-    const isMainFrame =
+  const parseNavEvent = (details, deprecatedUrl, deprecatedIsMainFrame) => ({
+    targetUrl: details && typeof details.url === 'string' ? details.url : deprecatedUrl,
+    isMainFrame:
       details && typeof details.isMainFrame === 'boolean'
         ? details.isMainFrame
-        : deprecatedIsMainFrame;
+        : deprecatedIsMainFrame,
+  });
 
+  contents.on('will-navigate', (details, deprecatedUrl, _isInPlace, deprecatedIsMainFrame) => {
+    const { targetUrl, isMainFrame } = parseNavEvent(details, deprecatedUrl, deprecatedIsMainFrame);
     // Allow third-party subframes (e.g., OAuth/payment widgets) while guarding top-level navigations.
     if (isMainFrame === false) {
       return;
@@ -194,10 +203,18 @@ function attachWebContentsGuards(contents, chromeUserAgent) {
       details.preventDefault();
       openExternalSafe(targetUrl);
     }
-  };
+  });
 
-  contents.on('will-navigate', guardNavigation);
-  contents.on('will-redirect', guardNavigation);
+  contents.on('will-redirect', (details, deprecatedUrl, _isInPlace, deprecatedIsMainFrame) => {
+    const { targetUrl, isMainFrame } = parseNavEvent(details, deprecatedUrl, deprecatedIsMainFrame);
+    if (isMainFrame === false) {
+      return;
+    }
+    if (!isAllowedInAppUrl(targetUrl)) {
+      details.preventDefault();
+      console.warn('Blocked top-level redirect to disallowed URL');
+    }
+  });
 }
 
 module.exports = {

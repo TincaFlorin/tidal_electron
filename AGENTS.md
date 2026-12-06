@@ -46,3 +46,12 @@ bash -n scripts/*.sh flatpak/tidal-electron.sh
 python3 -c "import json; json.load(open('package.json'))"
 npm audit
 ```
+
+## Audit & Patch Log
+
+### 2026-12-06
+- **`src/security.js`**: Fixed `setPermissionRequestHandler` empty `details.requestingUrl` fallback bug and required both `requestingUrl` and top-level `webContents.getURL()` to satisfy `isTidalOrigin()`; cleared `preload: undefined` in `setWindowOpenHandler`'s `overrideBrowserWindowOptions.webPreferences` so auth popups do not inherit `src/preload.js`; separated `will-redirect` from `will-navigate` so blocked top-level HTTP redirects do not invoke `openExternalSafe()`.
+- **`src/menus.js`**: Guarded `sendPlayerCommand()` with `isTidalOrigin(win.webContents.getURL())`; added `showMessageBox()` helper to omit the parent window argument when hidden/destroyed instead of passing `undefined`.
+- **`src/main.js`**: Deleted `process.env.TIDAL_SAMPLE_RATE` before `app.relaunch()` in `quitApp(true)`, tightened `--ozone-platform-hint` relaunch forwarding to `auto`/`wayland`/`x11`, and gated `show` on `!(config.startMinimized && menuController.hasTray())` so the app never starts hidden without a tray icon.
+- **`src/config.js`**: Normalized string inputs (`trim().toLowerCase()`) in `sanitizeSampleRate()`; hardened `saveConfig()` against pre-existing `.tmp` symlinks by writing to randomized PID/random-hex temp paths with `flag: 'wx'` and mode `0o600`.
+- **`scripts/reinstall.sh`, `scripts/install-desktop.sh`, `scripts/publish-flatpak-repo.sh`**: Added `! -L "$SANDBOX_BIN"` before `sudo chown`/`chmod` on `chrome-sandbox`; escaped `%` as `%%` in `install-desktop.sh`'s `Exec=` line; validated `BUNDLE_VERSION`, `REPO_URL`, and `HOMEPAGE_URL` in `publish-flatpak-repo.sh`.

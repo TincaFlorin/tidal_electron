@@ -2,6 +2,7 @@
 const path = require('path');
 const { app, Menu, Tray, dialog, nativeImage, shell } = require('electron');
 const { ALLOWED_SAMPLE_RATES, formatSampleRate, saveConfig } = require('./config');
+const { isTidalOrigin } = require('./security');
 
 /**
  * Manage the application menu, system tray, sample-rate switching, and diagnostics.
@@ -23,9 +24,14 @@ function createMenuController({
     return win && !win.isDestroyed() && win.isVisible() ? win : undefined;
   }
 
+  function showMessageBox(options) {
+    const parent = getDialogParent();
+    return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
+  }
+
   function sendPlayerCommand(command) {
     const win = getMainWindow();
-    if (win && !win.isDestroyed()) {
+    if (win && !win.isDestroyed() && isTidalOrigin(win.webContents.getURL())) {
       win.webContents.send('player:command', command);
     }
   }
@@ -56,7 +62,7 @@ function createMenuController({
     saveConfig(app, config);
     refresh();
 
-    const result = await dialog.showMessageBox(getDialogParent(), {
+    const result = await showMessageBox({
       type: 'info',
       title: 'Restart Required',
       message: `Audio output sample rate set to ${formatSampleRate(rate)}.`,
@@ -103,7 +109,7 @@ function createMenuController({
       `Config Path: ${path.join(app.getPath('userData'), 'config.json')}`,
     ];
 
-    await dialog.showMessageBox(getDialogParent(), {
+    await showMessageBox({
       type: 'info',
       title: 'Audio & DRM Diagnostics',
       message: 'TIDAL Max Runtime Status',

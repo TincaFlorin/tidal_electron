@@ -69,7 +69,7 @@ if [[ ! -x "$ELECTRON_BIN" && -f "$ROOT_DIR/node_modules/electron/install.js" ]]
 fi
 
 SANDBOX_BIN="$ROOT_DIR/node_modules/electron/dist/chrome-sandbox"
-if [[ "$FIX_SANDBOX" == true && "$(uname -s)" == "Linux" && -f "$SANDBOX_BIN" ]]; then
+if [[ "$FIX_SANDBOX" == true && "$(uname -s)" == "Linux" && ! -L "$SANDBOX_BIN" && -f "$SANDBOX_BIN" ]]; then
   USERNS_RESTRICTED=0
   if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
     USERNS_RESTRICTED="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
