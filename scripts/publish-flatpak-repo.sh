@@ -28,15 +28,17 @@ REPO_URL="${REPO_URL%/}/"
 HOMEPAGE_URL="${HOMEPAGE_URL:-https://github.com/TincaFlorin/tidal_electron}"
 BUNDLE_VERSION="${BUNDLE_VERSION:-latest}"
 
-if [[ ! "$BUNDLE_VERSION" =~ ^[A-Za-z0-9._+-]+$ || "$BUNDLE_VERSION" == "." || "$BUNDLE_VERSION" == ".." ]]; then
+BUNDLE_VERSION_RE='^[A-Za-z0-9._+-]+$'
+HTTPS_URL_RE='^https://[^[:space:]"'"'"'<>]+$'
+if [[ ! "$BUNDLE_VERSION" =~ $BUNDLE_VERSION_RE || "$BUNDLE_VERSION" == "." || "$BUNDLE_VERSION" == ".." ]]; then
   echo "Error: Invalid BUNDLE_VERSION: $BUNDLE_VERSION" >&2
   exit 1
 fi
-if [[ ! "$REPO_URL" =~ ^https://[^[:space:]\"\'<>]+$ ]]; then
+if [[ ! "$REPO_URL" =~ $HTTPS_URL_RE ]]; then
   echo "Error: Invalid REPO_URL (must be an https:// URL without quotes/angle brackets): $REPO_URL" >&2
   exit 1
 fi
-if [[ ! "$HOMEPAGE_URL" =~ ^https://[^[:space:]\"\'<>]+$ ]]; then
+if [[ ! "$HOMEPAGE_URL" =~ $HTTPS_URL_RE ]]; then
   echo "Error: Invalid HOMEPAGE_URL (must be an https:// URL without quotes/angle brackets): $HOMEPAGE_URL" >&2
   exit 1
 fi
